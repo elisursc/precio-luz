@@ -97,7 +97,7 @@
 
 
   <h2>🔥 ¿Aire acondicionado o gas para calentar la casa?</h2>
-  <p class="sub">Comparativa para una casa de <span id="cmp-area-label">77</span> m² a <span id="cmp-temp-label">21</span> °C: dos splits Ferroli inverter (3.000 + 2.000 frigorías) frente a caldera estanca de gas de unos 20 años, con PVPC y TUR de gas. La demanda de calor se estima con la temperatura prevista en Leganés; el rendimiento de los splits (COP) baja cuando hace más frío fuera.</p>
+  <p class="sub">Comparativa para una casa de <span id="cmp-area-label">77</span> m² a <span id="cmp-temp-label">21</span> °C: dos splits Ferroli inverter (3.000 + 2.000 frigorías) frente a caldera estanca de gas de unos 20 años, con PVPC y el precio de gas que pagas de verdad. La demanda de calor se estima con la temperatura prevista en Leganés; el rendimiento de los splits (COP) baja cuando hace más frío fuera.</p>
 
   <div class="tabs" role="tablist">
     <button id="cmp-tab-today" class="active" type="button">Hoy</button>
@@ -120,18 +120,18 @@
 
   <section class="chart-card" style="margin-top:16px">
     <canvas id="chart-heat" aria-label="Gráfica del coste del calor por hora"></canvas>
-    <div class="legend">Coste de cada kWh de calor según la hora: barras, aire acondicionado (precio PVPC con impuestos ÷ COP estimado según la temperatura exterior); línea roja, gas (precio TUR con impuestos ÷ rendimiento de la caldera). Donde la barra queda bajo la línea, compensa el aire acondicionado.</div>
+    <div class="legend">Coste de cada kWh de calor según la hora: barras, aire acondicionado (precio PVPC con impuestos ÷ COP estimado según la temperatura exterior); línea roja, gas (precio del gas con impuestos ÷ rendimiento de la caldera). Donde la barra queda bajo la línea, compensa el aire acondicionado.</div>
   </section>
 
   <div class="inputs">
     <div><label>Superficie (m²)<input id="in-area" type="number" min="20" max="400" step="1" value="77"></label></div>
     <div><label>Temperatura interior (°C)<input id="in-temp" type="number" min="16" max="26" step="0.5" value="21"></label></div>
     <div><label>Aislamiento (W/m²·K)<input id="in-u" type="number" min="0.5" max="3" step="0.1" value="1.6"></label></div>
-    <div><label>Tarifa de gas<select id="in-tur"><option value="1">TUR.1</option><option value="2" selected>TUR.2</option><option value="3">TUR.3</option></select></label></div>
+    <div><label>Precio del gas con impuestos (cént/kWh)<input id="in-gasprice" type="number" min="3" max="30" step="0.1" value="15"></label></div>
     <div><label>Rendimiento caldera (%)<input id="in-eff" type="number" min="60" max="100" step="1" value="82"></label></div>
     <div><label>COP de los splits a 7 °C<input id="in-cop" type="number" min="2" max="5.5" step="0.1" value="3.8"></label></div>
   </div>
-  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %; gas: impuesto de hidrocarburos e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. Precios TUR del trimestre en curso según el BOE; revísalos al cambiar de trimestre. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
+  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. El precio del gas por defecto, 15 cént/kWh, es el efectivo pagado en 2025 según los recibos; con la TUR de gas saldría a unos 6,4 cént/kWh con impuestos, por si quieres comparar ese escenario. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
 
   <footer>
     Precio del término de energía del PVPC: incluye energía, peajes y cargos, sin impuestos.
@@ -284,8 +284,6 @@ function renderTable(day, currentHour) {
 
 // ---- Comparativa aire acondicionado vs gas ----
 const ELEC_TAX = 1.0511 * 1.21;               // impuesto eléctrico + IVA
-const GAS_TUR = { 1: 0.0525259, 2: 0.05042762, 3: 0.046988 }; // €/kWh sin impuestos, BOE oct–dic 2026
-const GAS_TAX_KWH = 0.00234;                  // impuesto de hidrocarburos €/kWh
 let weather = { today: [], tomorrow: [] };    // temperatura exterior por hora en Leganés
 let cmpShowing = "today";
 
@@ -310,7 +308,7 @@ function cmpInputs() {
     area: get("in-area") || 77,
     tempIn: get("in-temp") || 21,
     u: get("in-u") || 1.6,
-    tur: document.getElementById("in-tur").value,
+    gasPrice: (get("in-gasprice") || 15) / 100,
     eff: (get("in-eff") || 82) / 100,
     cop7: get("in-cop") || 3.8
   };
@@ -330,7 +328,7 @@ function renderCompare() {
   document.getElementById("cmp-area-label").textContent = inp.area;
   document.getElementById("cmp-temp-label").textContent = String(inp.tempIn).replace(".", ",");
   const tempOf = h => { const w = wx.find(x => x.hour === h); return w ? w.temp : 6; };
-  const gasHeat = (GAS_TUR[inp.tur] + GAS_TAX_KWH) * 1.21 / inp.eff; // € por kWh de calor
+  const gasHeat = inp.gasPrice / inp.eff; // € por kWh de calor
 
   let demand = 0, costAC = 0, elecKwh = 0;
   const heatCostHour = day.map(p => {
@@ -414,7 +412,7 @@ function setCmpTab(which) {
   document.getElementById("cmp-tab-tomorrow").classList.toggle("active", which === "tomorrow");
   renderCompare();
 }
-for (const id of ["in-area", "in-temp", "in-u", "in-tur", "in-eff", "in-cop"]) {
+for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
   const el = document.getElementById(id);
   const saved = localStorage.getItem("precio-luz-" + id);
   if (saved) el.value = saved;
@@ -428,8 +426,6 @@ function setTab(which) {
   
 // ---- Comparativa aire acondicionado vs gas ----
 const ELEC_TAX = 1.0511 * 1.21;               // impuesto eléctrico + IVA
-const GAS_TUR = { 1: 0.0525259, 2: 0.05042762, 3: 0.046988 }; // €/kWh sin impuestos, BOE oct–dic 2026
-const GAS_TAX_KWH = 0.00234;                  // impuesto de hidrocarburos €/kWh
 let weather = { today: [], tomorrow: [] };    // temperatura exterior por hora en Leganés
 let cmpShowing = "today";
 
@@ -454,7 +450,7 @@ function cmpInputs() {
     area: get("in-area") || 77,
     tempIn: get("in-temp") || 21,
     u: get("in-u") || 1.6,
-    tur: document.getElementById("in-tur").value,
+    gasPrice: (get("in-gasprice") || 15) / 100,
     eff: (get("in-eff") || 82) / 100,
     cop7: get("in-cop") || 3.8
   };
@@ -474,7 +470,7 @@ function renderCompare() {
   document.getElementById("cmp-area-label").textContent = inp.area;
   document.getElementById("cmp-temp-label").textContent = String(inp.tempIn).replace(".", ",");
   const tempOf = h => { const w = wx.find(x => x.hour === h); return w ? w.temp : 6; };
-  const gasHeat = (GAS_TUR[inp.tur] + GAS_TAX_KWH) * 1.21 / inp.eff; // € por kWh de calor
+  const gasHeat = inp.gasPrice / inp.eff; // € por kWh de calor
 
   let demand = 0, costAC = 0, elecKwh = 0;
   const heatCostHour = day.map(p => {
@@ -558,7 +554,7 @@ function setCmpTab(which) {
   document.getElementById("cmp-tab-tomorrow").classList.toggle("active", which === "tomorrow");
   renderCompare();
 }
-for (const id of ["in-area", "in-temp", "in-u", "in-tur", "in-eff", "in-cop"]) {
+for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
   const el = document.getElementById(id);
   const saved = localStorage.getItem("precio-luz-" + id);
   if (saved) el.value = saved;
