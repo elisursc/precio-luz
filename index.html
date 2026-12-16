@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precio de la luz ahora · PVPC</title>
+<meta name="description" content="Precio actual de la luz (PVPC) en España y gráfica con los precios hora a hora del día.">
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#16213a; --text:#f1f5f9; --muted:#94a3b8;
+    --accent:#facc15; --green:#4ade80; --red:#f87171; --border:#334155;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:1.5rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+  .hero{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center}
+  .hero .label{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:.8rem}
+  .hero .price{font-size:3.4rem;font-weight:800;color:var(--accent);line-height:1.1;margin:6px 0}
+  .hero .price small{font-size:1.1rem;font-weight:600;color:var(--muted)}
+  .hero .when{color:var(--muted)}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.85rem;font-weight:600;margin-top:10px}
+  .badge.cheap{background:rgba(74,222,128,.15);color:var(--green)}
+  .badge.mid{background:rgba(250,204,21,.15);color:var(--accent)}
+  .badge.expensive{background:rgba(248,113,113,.15);color:var(--red)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .stat .k{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+  .stat .v{font-size:1.25rem;font-weight:700;margin-top:4px}
+  .stat .d{color:var(--muted);font-size:.85rem}
+  .tabs{display:flex;gap:8px;margin:20px 0 12px}
+  .tabs button{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:8px 18px;font-size:1rem;cursor:pointer}
+  .tabs button.active{background:var(--accent);color:#1c1917;border-color:var(--accent);font-weight:700}
+  .tabs button:disabled{opacity:.45;cursor:not-allowed}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+  canvas{width:100%;height:320px;display:block}
+  .legend{color:var(--muted);font-size:.85rem;margin-top:10px}
+  table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--card);border-radius:12px;overflow:hidden}
+  th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:.95rem}
+  th{color:var(--muted);font-weight:600}
+  tr.now td{background:rgba(250,204,21,.12);font-weight:700}
+  tr.min td .p{color:var(--green);font-weight:700}
+  tr.max td .p{color:var(--red);font-weight:700}
+  .error{background:rgba(248,113,113,.12);border:1px solid var(--red);border-radius:12px;padding:16px;margin:16px 0}
+  footer{color:var(--muted);font-size:.85rem;margin-top:24px;line-height:1.5}
+  footer a{color:var(--accent)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>⚡ Precio de la luz ahora</h1>
+  <p class="sub">Tarifa regulada PVPC (2.0TD) en la Península, hora a hora. Datos oficiales de Red Eléctrica.</p>
+
+  <section class="hero" aria-live="polite">
+    <div class="label">Precio de esta hora</div>
+    <div class="price" id="now-price">…</div>
+    <div class="when" id="now-when">Cargando precios…</div>
+    <div><span class="badge mid hidden" id="now-badge"></span></div>
+  </section>
+
+  <div class="error hidden" id="error"></div>
+
+  <section class="stats">
+    <div class="stat"><div class="k">Hora más barata de hoy</div><div class="v" id="stat-min">–</div><div class="d" id="stat-min-d"></div></div>
+    <div class="stat"><div class="k">Hora más cara de hoy</div><div class="v" id="stat-max">–</div><div class="d" id="stat-max-d"></div></div>
+    <div class="stat"><div class="k">Media de hoy</div><div class="v" id="stat-avg">–</div><div class="d">€/kWh</div></div>
+    <div class="stat"><div class="k">Más barata que queda</div><div class="v" id="stat-next">–</div><div class="d" id="stat-next-d"></div></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-today" class="active" type="button">Hoy</button>
+    <button id="tab-tomorrow" type="button" disabled>Mañana</button>
+  </div>
+
+  <section class="chart-card">
+    <canvas id="chart" aria-label="Gráfica de precios por hora"></canvas>
+    <div class="legend">Cada barra es una hora. En verde, la más barata del día; en rojo, la más cara; con borde amarillo, la hora actual.</div>
+  </section>
+
+  <table id="table" aria-label="Precios por hora">
+    <thead><tr><th>Hora</th><th>Precio (€/kWh)</th><th>Frente a la media</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <footer>
+    Precio del término de energía del PVPC: incluye energía, peajes y cargos, sin impuestos.
+    Los precios de mañana se publican hacia las 20:15.
+    Fuente: <a href="https://www.ree.es/es/datos/mercados/precios-mercados-tiempo-real" rel="noopener">Red Eléctrica de España</a>.
+    <span id="updated"></span>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const TZ = "Europe/Madrid";
+let days = { today: [], tomorrow: [] };
+let showing = "today";
+
+// Fecha y hora actuales en Madrid, sin depender de la zona del visitante.
+function madridNow() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const get = t => parts.find(p => p.type === t).value;
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")), minute: get("minute") };
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+const fmt = v => v.toFixed(4).replace(".", ",");
+const hourLabel = h => String(h).padStart(2, "0") + ":00";
+
+async function loadPrices() {
+  const { date } = madridNow();
+  const start = date, end = addDays(date, 1);
+  const url = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real"
+    + `?start_date=${start}T00:00&end_date=${end}T23:59&time_trunc=hour`;
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("REE respondió " + res.status);
+  const data = await res.json();
+  const pvpc = (data.included || []).find(s => (s.attributes.title || "").toUpperCase().includes("PVPC"));
+  if (!pvpc) throw new Error("No se encontró la serie PVPC");
+  const byDay = {};
+  for (const v of pvpc.attributes.values) {
+    const day = v.datetime.slice(0, 10);
+    const hour = Number(v.datetime.slice(11, 13));
+    (byDay[day] ||= []).push({ hour, price: v.value / 1000 }); // €/MWh → €/kWh
+  }
+  for (const k in byDay) byDay[k].sort((a, b) => a.hour - b.hour);
+  days.today = byDay[start] || [];
+  days.tomorrow = byDay[end] || [];
+  if (!days.today.length) throw new Error("Red Eléctrica aún no ha publicado los precios de hoy");
+}
+
+function render() {
+  const now = madridNow();
+  const today = days.today;
+  const current = today.find(p => p.hour === now.hour) || today[today.length - 1];
+  const prices = today.map(p => p.price);
+  const min = Math.min(...prices), max = Math.max(...prices);
+  const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+
+  document.getElementById("now-price").innerHTML = fmt(current.price) + " <small>€/kWh</small>";
+  document.getElementById("now-when").textContent =
+    `Hoy, ${hourLabel(current.hour)}–${hourLabel((current.hour + 1) % 24)} (hora peninsular)`;
+  const badge = document.getElementById("now-badge");
+  const pct = Math.round((current.price / avg - 1) * 100);
+  badge.classList.remove("hidden", "cheap", "mid", "expensive");
+  if (pct <= -10) { badge.classList.add("cheap"); badge.textContent = `Barata: ${pct} % frente a la media de hoy`; }
+  else if (pct >= 10) { badge.classList.add("expensive"); badge.textContent = `Cara: +${pct} % frente a la media de hoy`; }
+  else { badge.classList.add("mid"); badge.textContent = "En la media de hoy"; }
+
+  const minP = today.find(p => p.price === min), maxP = today.find(p => p.price === max);
+  document.getElementById("stat-min").textContent = fmt(min);
+  document.getElementById("stat-min-d").textContent = "a las " + hourLabel(minP.hour);
+  document.getElementById("stat-max").textContent = fmt(max);
+  document.getElementById("stat-max-d").textContent = "a las " + hourLabel(maxP.hour);
+  document.getElementById("stat-avg").textContent = fmt(avg);
+  const rest = today.filter(p => p.hour >= now.hour);
+  if (rest.length) {
+    const best = rest.reduce((a, b) => b.price < a.price ? b : a);
+    document.getElementById("stat-next").textContent = fmt(best.price);
+    document.getElementById("stat-next-d").textContent = "a las " + hourLabel(best.hour);
+  }
+
+  const tabTomorrow = document.getElementById("tab-tomorrow");
+  tabTomorrow.disabled = !days.tomorrow.length;
+  tabTomorrow.textContent = days.tomorrow.length ? "Mañana" : "Mañana (desde las 20:15)";
+
+  drawChart(days[showing], showing === "today" ? now.hour : -1);
+  renderTable(days[showing], showing === "today" ? now.hour : -1);
+  document.getElementById("updated").textContent =
+    " Actualizado a las " + hourLabel(now.hour).slice(0, 3) + now.minute + ".";
+}
+
+function drawChart(day, currentHour) {
+  const canvas = document.getElementById("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  if (!day.length) return;
+  const prices = day.map(p => p.price);
+  const min = Math.min(...prices), max = Math.max(...prices);
+  const padL = 44, padB = 26, padT = 14, padR = 8;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const yMax = max * 1.15;
+  const bw = plotW / day.length;
+
+  ctx.strokeStyle = "#334155"; ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px system-ui"; ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = yMax * i / 4, y = padT + plotH - plotH * i / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(v.toFixed(2).replace(".", ","), padL - 6, y + 4);
+  }
+  day.forEach((p, i) => {
+    const bh = plotH * p.price / yMax;
+    const x = padL + i * bw + 2, y = padT + plotH - bh;
+    ctx.fillStyle = p.price === min ? "#4ade80" : p.price === max ? "#f87171" : "#38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw - 4, bh, [4, 4, 0, 0]);
+    ctx.fill();
+    if (p.hour === currentHour) {
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
+      ctx.strokeRect(x - 1, y - 1, bw - 2, bh + 1);
+      ctx.lineWidth = 1;
+    }
+    if (p.hour % 3 === 0) {
+      ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
+      ctx.fillText(hourLabel(p.hour), padL + i * bw + bw / 2, h - 8);
+    }
+  });
+}
+
+function renderTable(day, currentHour) {
+  const avg = day.reduce((a, p) => a + p.price, 0) / day.length;
+  const min = Math.min(...day.map(p => p.price)), max = Math.max(...day.map(p => p.price));
+  document.querySelector("#table tbody").innerHTML = day.map(p => {
+    const pct = Math.round((p.price / avg - 1) * 100);
+    const cls = [p.hour === currentHour ? "now" : "", p.price === min ? "min" : "", p.price === max ? "max" : ""].join(" ");
+    return `<tr class="${cls}"><td>${hourLabel(p.hour)}–${hourLabel((p.hour + 1) % 24)}${p.hour === currentHour ? " · ahora" : ""}</td>`
+      + `<td class="p">${fmt(p.price)}</td><td>${pct > 0 ? "+" : ""}${pct} %</td></tr>`;
+  }).join("");
+}
+
+document.getElementById("tab-today").addEventListener("click", () => setTab("today"));
+document.getElementById("tab-tomorrow").addEventListener("click", () => setTab("tomorrow"));
+function setTab(which) {
+  showing = which;
+  document.getElementById("tab-today").classList.toggle("active", which === "today");
+  document.getElementById("tab-tomorrow").classList.toggle("active", which === "tomorrow");
+  render();
+}
+window.addEventListener("resize", () => { if (days.today.length) render(); });
+
+(async () => {
+  try {
+    await loadPrices();
+    render();
+    setInterval(async () => { try { await loadPrices(); render(); } catch (e) { /* se mantiene lo último */ } }, 5 * 60 * 1000);
+  } catch (e) {
+    const box = document.getElementById("error");
+    box.classList.remove("hidden");
+    box.textContent = "No se han podido cargar los precios de Red Eléctrica (" + e.message + "). Recarga la página en unos minutos.";
+    document.getElementById("now-when").textContent = "Sin datos ahora mismo";
+  }
+})();
+</script>
+</body>
+</html>
