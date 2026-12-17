@@ -97,7 +97,7 @@
 
 
   <h2>🔥 ¿Aire acondicionado o gas para calentar la casa?</h2>
-  <p class="sub">Comparativa para una casa de <span id="cmp-area-label">77</span> m² a <span id="cmp-temp-label">21</span> °C: dos splits Ferroli inverter (3.000 + 2.000 frigorías) frente a caldera estanca de gas de unos 20 años, con PVPC y el precio de gas que pagas de verdad. La demanda de calor se estima con la temperatura prevista en Leganés; el rendimiento de los splits (COP) baja cuando hace más frío fuera.</p>
+  <p class="sub">Comparativa para una casa de <span id="cmp-area-label">80</span> m² a <span id="cmp-temp-label">21</span> °C: splits inverter (bomba de calor) frente a caldera de gas, con PVPC y el precio de gas que pagues. La demanda de calor se estima con la temperatura prevista en <span id="cmp-place-label">Madrid</span>; el rendimiento de los splits (COP) baja cuando hace más frío fuera.</p>
 
   <div class="tabs" role="tablist">
     <button id="cmp-tab-today" class="active" type="button">Hoy</button>
@@ -123,15 +123,45 @@
     <div class="legend">Coste de cada kWh de calor según la hora: barras, aire acondicionado (precio PVPC con impuestos ÷ COP estimado según la temperatura exterior); línea roja, gas (precio del gas con impuestos ÷ rendimiento de la caldera). Donde la barra queda bajo la línea, compensa el aire acondicionado.</div>
   </section>
 
+
   <div class="inputs">
-    <div><label>Superficie (m²)<input id="in-area" type="number" min="20" max="400" step="1" value="77"></label></div>
+    <div><label>Ubicación para la temperatura exterior
+      <select id="in-place">
+        <option value="40.416,-3.703,Madrid" selected>Madrid</option>
+        <option value="40.327,-3.764,Leganés">Leganés</option>
+        <option value="40.305,-3.733,Getafe">Getafe</option>
+        <option value="40.323,-3.865,Móstoles">Móstoles</option>
+        <option value="40.481,-3.364,Alcalá de Henares">Alcalá de Henares</option>
+        <option value="41.387,2.170,Barcelona">Barcelona</option>
+        <option value="39.470,-0.376,Valencia">Valencia</option>
+        <option value="37.389,-5.984,Sevilla">Sevilla</option>
+        <option value="36.721,-4.421,Málaga">Málaga</option>
+        <option value="37.992,-1.131,Murcia">Murcia</option>
+        <option value="39.570,2.650,Palma">Palma</option>
+        <option value="43.263,-2.935,Bilbao">Bilbao</option>
+        <option value="43.362,-8.411,A Coruña">A Coruña</option>
+        <option value="41.649,-0.889,Zaragoza">Zaragoza</option>
+        <option value="41.652,-4.728,Valladolid">Valladolid</option>
+        <option value="38.346,-0.491,Alicante">Alicante</option>
+        <option value="37.177,-3.598,Granada">Granada</option>
+        <option value="43.362,-5.849,Oviedo">Oviedo</option>
+        <option value="42.817,-1.644,Pamplona">Pamplona</option>
+        <option value="43.462,-3.810,Santander">Santander</option>
+        <option value="28.124,-15.430,Las Palmas de Gran Canaria">Las Palmas de Gran Canaria</option>
+        <option value="28.469,-16.255,Santa Cruz de Tenerife">Santa Cruz de Tenerife</option>
+      </select></label></div>
+    <div><label>&nbsp;<button id="btn-geo" type="button" style="width:100%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:1rem;cursor:pointer">📍 Usar mi ubicación</button></label>
+    <div id="geo-msg" class="sub"></div></div>
+  </div>
+  <div class="inputs">
+    <div><label>Superficie (m²)<input id="in-area" type="number" min="20" max="400" step="1" value="80"></label></div>
     <div><label>Temperatura interior (°C)<input id="in-temp" type="number" min="16" max="26" step="0.5" value="21"></label></div>
     <div><label>Aislamiento (W/m²·K)<input id="in-u" type="number" min="0.5" max="3" step="0.1" value="1.6"></label></div>
     <div><label>Precio del gas con impuestos (cént/kWh)<input id="in-gasprice" type="number" min="3" max="30" step="0.1" value="6.3"></label></div>
     <div><label>Rendimiento caldera (%)<input id="in-eff" type="number" min="60" max="100" step="1" value="82"></label></div>
     <div><label>COP de los splits a 7 °C<input id="in-cop" type="number" min="2" max="5.5" step="0.1" value="3.8"></label></div>
   </div>
-  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. El precio del gas por defecto, 6,3 cént/kWh, es el de la Tarifa Ahorro Gas RL.2 contratada en octubre de 2025, indexada a la TUR; antes de ese contrato el gas salía a unos 15 cént/kWh. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
+  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. El precio del gas por defecto, 6,3 cént/kWh, corresponde a una tarifa indexada a la TUR; ajústalo al que pagues tú. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
 
   <footer>
     Precio del término de energía del PVPC: incluye energía, peajes y cargos, sin impuestos.
@@ -284,11 +314,18 @@ function renderTable(day, currentHour) {
 
 // ---- Comparativa aire acondicionado vs gas ----
 const ELEC_TAX = 1.0511 * 1.21;               // impuesto eléctrico + IVA
-let weather = { today: [], tomorrow: [] };    // temperatura exterior por hora en Leganés
+let weather = { today: [], tomorrow: [] };    // temperatura exterior por hora
+let place = { lat: 40.416, lon: -3.703, name: "Madrid" };
+try {
+  const savedPlace = JSON.parse(localStorage.getItem("precio-luz-place") || "null");
+  if (savedPlace && savedPlace.lat && savedPlace.lon) place = savedPlace;
+} catch (e) { /* ubicación por defecto */ }
 let cmpShowing = "today";
 
 async function loadWeather() {
-  const url = "https://api.open-meteo.com/v1/forecast?latitude=40.327&longitude=-3.764"
+  weather = { today: [], tomorrow: [] };
+  document.getElementById("cmp-place-label").textContent = place.name;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}`
     + "&hourly=temperature_2m&timezone=Europe%2FMadrid&forecast_days=2";
   const res = await fetch(url);
   if (!res.ok) throw new Error("Open-Meteo " + res.status);
@@ -305,7 +342,7 @@ async function loadWeather() {
 function cmpInputs() {
   const get = id => Number(document.getElementById(id).value);
   return {
-    area: get("in-area") || 77,
+    area: get("in-area") || 80,
     tempIn: get("in-temp") || 21,
     u: get("in-u") || 1.6,
     gasPrice: (get("in-gasprice") || 6.3) / 100,
@@ -412,156 +449,48 @@ function setCmpTab(which) {
   document.getElementById("cmp-tab-tomorrow").classList.toggle("active", which === "tomorrow");
   renderCompare();
 }
+
+const placeSelect = document.getElementById("in-place");
+if ([...placeSelect.options].some(o => o.value.endsWith("," + place.name))) {
+  placeSelect.value = [...placeSelect.options].find(o => o.value.endsWith("," + place.name)).value;
+}
+placeSelect.addEventListener("change", async () => {
+  const [lat, lon, name] = placeSelect.value.split(",");
+  place = { lat: Number(lat), lon: Number(lon), name };
+  localStorage.setItem("precio-luz-place", JSON.stringify(place));
+  document.getElementById("geo-msg").textContent = "";
+  try { await loadWeather(); } catch (e) { /* se mantiene la estimación */ }
+  renderCompare();
+});
+document.getElementById("btn-geo").addEventListener("click", () => {
+  const msg = document.getElementById("geo-msg");
+  if (!navigator.geolocation) { msg.textContent = "Tu navegador no ofrece ubicación."; return; }
+  msg.textContent = "Pidiendo ubicación…";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    place = {
+      lat: Math.round(pos.coords.latitude * 100) / 100,
+      lon: Math.round(pos.coords.longitude * 100) / 100,
+      name: "tu ubicación"
+    };
+    localStorage.setItem("precio-luz-place", JSON.stringify(place));
+    msg.textContent = "Ubicación aplicada (solo se guarda en tu navegador).";
+    try { await loadWeather(); } catch (e) { /* se mantiene la estimación */ }
+    renderCompare();
+  }, () => { msg.textContent = "No se pudo obtener la ubicación; elige una ciudad de la lista."; },
+  { timeout: 10000 });
+});
 for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
   const el = document.getElementById(id);
-  const saved = localStorage.getItem("precio-luz-v2-" + id);
+  const saved = localStorage.getItem("precio-luz-v3-" + id);
   if (saved) el.value = saved;
-  el.addEventListener("input", () => { localStorage.setItem("precio-luz-v2-" + id, el.value); renderCompare(); });
+  el.addEventListener("input", () => { localStorage.setItem("precio-luz-v3-" + id, el.value); renderCompare(); });
 }
 
 document.getElementById("tab-today").addEventListener("click", () => setTab("today"));
 document.getElementById("tab-tomorrow").addEventListener("click", () => setTab("tomorrow"));
 function setTab(which) {
   showing = which;
-  
-// ---- Comparativa aire acondicionado vs gas ----
-const ELEC_TAX = 1.0511 * 1.21;               // impuesto eléctrico + IVA
-let weather = { today: [], tomorrow: [] };    // temperatura exterior por hora en Leganés
-let cmpShowing = "today";
-
-async function loadWeather() {
-  const url = "https://api.open-meteo.com/v1/forecast?latitude=40.327&longitude=-3.764"
-    + "&hourly=temperature_2m&timezone=Europe%2FMadrid&forecast_days=2";
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Open-Meteo " + res.status);
-  const data = await res.json();
-  const { date } = madridNow();
-  const tomorrow = addDays(date, 1);
-  data.hourly.time.forEach((t, i) => {
-    const entry = { hour: Number(t.slice(11, 13)), temp: data.hourly.temperature_2m[i] };
-    if (t.slice(0, 10) === date) weather.today.push(entry);
-    else if (t.slice(0, 10) === tomorrow) weather.tomorrow.push(entry);
-  });
-}
-
-function cmpInputs() {
-  const get = id => Number(document.getElementById(id).value);
-  return {
-    area: get("in-area") || 77,
-    tempIn: get("in-temp") || 21,
-    u: get("in-u") || 1.6,
-    gasPrice: (get("in-gasprice") || 6.3) / 100,
-    eff: (get("in-eff") || 82) / 100,
-    cop7: get("in-cop") || 3.8
-  };
-}
-const copAt = (tOut, cop7) => Math.min(4.8, Math.max(1.8, cop7 + 0.12 * (tOut - 7)));
-const eur = v => v.toFixed(2).replace(".", ",") + " €";
-
-function renderCompare() {
-  const day = days[cmpShowing];
-  const wx = weather[cmpShowing];
-  if (!day.length) {
-    document.getElementById("cmp-verdict").textContent =
-      "Los precios de mañana se publican hacia las 20:15; vuelve entonces para ver la comparativa.";
-    return;
-  }
-  const inp = cmpInputs();
-  document.getElementById("cmp-area-label").textContent = inp.area;
-  document.getElementById("cmp-temp-label").textContent = String(inp.tempIn).replace(".", ",");
-  const tempOf = h => { const w = wx.find(x => x.hour === h); return w ? w.temp : 6; };
-  const gasHeat = inp.gasPrice / inp.eff; // € por kWh de calor
-
-  let demand = 0, costAC = 0, elecKwh = 0;
-  const heatCostHour = day.map(p => {
-    const tOut = tempOf(p.hour);
-    const need = Math.max(0, inp.tempIn - tOut) * inp.area * inp.u / 1000; // kWh de calor esa hora
-    const cop = copAt(tOut, inp.cop7);
-    demand += need;
-    elecKwh += need / cop;
-    costAC += need * p.price * ELEC_TAX / cop;
-    return { hour: p.hour, cost: p.price * ELEC_TAX / cop, tOut, cop };
-  });
-  const costGas = demand * gasHeat;
-  const gasKwh = demand / inp.eff;
-  const avgCop = elecKwh > 0 ? demand / elecKwh : 0;
-
-  document.getElementById("cost-ac").textContent = eur(costAC);
-  document.getElementById("detail-ac").innerHTML =
-    `${demand.toFixed(0)} kWh de calor · ${elecKwh.toFixed(1).replace(".", ",")} kWh eléctricos<br>COP medio estimado ${avgCop.toFixed(2).replace(".", ",")}`;
-  document.getElementById("cost-gas").textContent = eur(costGas);
-  document.getElementById("detail-gas").innerHTML =
-    `${demand.toFixed(0)} kWh de calor · ${gasKwh.toFixed(1).replace(".", ",")} kWh de gas<br>${(gasHeat * 100).toFixed(1).replace(".", ",")} céntimos por kWh de calor`;
-  document.getElementById("sys-ac").classList.toggle("winner", costAC < costGas);
-  document.getElementById("sys-gas").classList.toggle("winner", costGas <= costAC);
-  const diff = Math.abs(costAC - costGas);
-  const cheapHours = heatCostHour.filter(h => h.cost < gasHeat).map(h => hourLabel(h.hour));
-  document.getElementById("cmp-verdict").textContent = costAC < costGas
-    ? `Hoy compensa el aire acondicionado: ${eur(diff)} menos que con gas.`
-    : `Hoy compensa el gas: ${eur(diff)} menos que con aire acondicionado.`
-      + (cheapHours.length ? ` El aire solo saldría más barato a las ${cheapHours.join(", ")}.` : " No hay ninguna hora en la que el aire salga más barato.");
-  if (cmpShowing === "tomorrow") {
-    document.getElementById("cmp-verdict").textContent =
-      document.getElementById("cmp-verdict").textContent.replace("Hoy compensa", "Mañana compensa");
-  }
-  drawHeatChart(heatCostHour, gasHeat, cmpShowing === "today" ? madridNow().hour : -1);
-}
-
-function drawHeatChart(hours, gasHeat, currentHour) {
-  const canvas = document.getElementById("chart-heat");
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w * dpr; canvas.height = h * dpr;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
-  const max = Math.max(gasHeat, ...hours.map(x => x.cost)) * 1.15;
-  const padL = 44, padB = 26, padT = 14, padR = 8;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
-  const bw = plotW / hours.length;
-  ctx.strokeStyle = "#334155"; ctx.fillStyle = "#94a3b8";
-  ctx.font = "11px system-ui"; ctx.textAlign = "right";
-  for (let i = 0; i <= 4; i++) {
-    const v = max * i / 4, y = padT + plotH - plotH * i / 4;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-    ctx.fillText((v * 100).toFixed(0) + " c", padL - 6, y + 4);
-  }
-  hours.forEach((x, i) => {
-    const bh = plotH * x.cost / max;
-    const bx = padL + i * bw + 2, by = padT + plotH - bh;
-    ctx.fillStyle = x.cost < gasHeat ? "#4ade80" : "#38bdf8";
-    ctx.beginPath(); ctx.roundRect(bx, by, bw - 4, bh, [4, 4, 0, 0]); ctx.fill();
-    if (x.hour === currentHour) {
-      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
-      ctx.strokeRect(bx - 1, by - 1, bw - 2, bh + 1); ctx.lineWidth = 1;
-    }
-    if (x.hour % 3 === 0) {
-      ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
-      ctx.fillText(hourLabel(x.hour), padL + i * bw + bw / 2, h - 8);
-    }
-  });
-  const gy = padT + plotH - plotH * gasHeat / max;
-  ctx.strokeStyle = "#f87171"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
-  ctx.lineWidth = 1;
-}
-
-document.getElementById("cmp-tab-today").addEventListener("click", () => setCmpTab("today"));
-document.getElementById("cmp-tab-tomorrow").addEventListener("click", () => setCmpTab("tomorrow"));
-function setCmpTab(which) {
-  cmpShowing = which;
-  document.getElementById("cmp-tab-today").classList.toggle("active", which === "today");
-  document.getElementById("cmp-tab-tomorrow").classList.toggle("active", which === "tomorrow");
-  renderCompare();
-}
-for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
-  const el = document.getElementById(id);
-  const saved = localStorage.getItem("precio-luz-v2-" + id);
-  if (saved) el.value = saved;
-  el.addEventListener("input", () => { localStorage.setItem("precio-luz-v2-" + id, el.value); renderCompare(); });
-}
-
-document.getElementById("tab-today").classList.toggle("active", which === "today");
+  document.getElementById("tab-today").classList.toggle("active", which === "today");
   document.getElementById("tab-tomorrow").classList.toggle("active", which === "tomorrow");
   render();
 }

@@ -16,4 +16,3 @@ De la respuesta toma la serie **PVPC** (en €/MWh) y la convierte a €/kWh. Lo
 
 Abre `index.html` en el navegador o visita la página publicada con GitHub Pages. La página se actualiza sola cada 5 minutos.
 
-Hecha con ayuda de Chati, el agente personal de Highlander.
