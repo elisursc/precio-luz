@@ -127,11 +127,11 @@
     <div><label>Superficie (m²)<input id="in-area" type="number" min="20" max="400" step="1" value="77"></label></div>
     <div><label>Temperatura interior (°C)<input id="in-temp" type="number" min="16" max="26" step="0.5" value="21"></label></div>
     <div><label>Aislamiento (W/m²·K)<input id="in-u" type="number" min="0.5" max="3" step="0.1" value="1.6"></label></div>
-    <div><label>Precio del gas con impuestos (cént/kWh)<input id="in-gasprice" type="number" min="3" max="30" step="0.1" value="15"></label></div>
+    <div><label>Precio del gas con impuestos (cént/kWh)<input id="in-gasprice" type="number" min="3" max="30" step="0.1" value="6.3"></label></div>
     <div><label>Rendimiento caldera (%)<input id="in-eff" type="number" min="60" max="100" step="1" value="82"></label></div>
     <div><label>COP de los splits a 7 °C<input id="in-cop" type="number" min="2" max="5.5" step="0.1" value="3.8"></label></div>
   </div>
-  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. El precio del gas por defecto, 15 cént/kWh, es el efectivo pagado en 2025 según los recibos; con la TUR de gas saldría a unos 6,4 cént/kWh con impuestos, por si quieres comparar ese escenario. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
+  <p class="sub">Supuestos: precios con impuestos (luz: impuesto eléctrico 5,11 % e IVA 21 %), sin términos fijos ni alquiler de contador, que se pagan igual con ambos sistemas. El precio del gas por defecto, 6,3 cént/kWh, es el de la Tarifa Ahorro Gas RL.2 contratada en octubre de 2025, indexada a la TUR; antes de ese contrato el gas salía a unos 15 cént/kWh. Es una estimación: la demanda real depende del aislamiento, la orientación y cuánto ventiles.</p>
 
   <footer>
     Precio del término de energía del PVPC: incluye energía, peajes y cargos, sin impuestos.
@@ -308,7 +308,7 @@ function cmpInputs() {
     area: get("in-area") || 77,
     tempIn: get("in-temp") || 21,
     u: get("in-u") || 1.6,
-    gasPrice: (get("in-gasprice") || 15) / 100,
+    gasPrice: (get("in-gasprice") || 6.3) / 100,
     eff: (get("in-eff") || 82) / 100,
     cop7: get("in-cop") || 3.8
   };
@@ -450,7 +450,7 @@ function cmpInputs() {
     area: get("in-area") || 77,
     tempIn: get("in-temp") || 21,
     u: get("in-u") || 1.6,
-    gasPrice: (get("in-gasprice") || 15) / 100,
+    gasPrice: (get("in-gasprice") || 6.3) / 100,
     eff: (get("in-eff") || 82) / 100,
     cop7: get("in-cop") || 3.8
   };
