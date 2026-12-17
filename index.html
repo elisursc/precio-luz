@@ -414,9 +414,9 @@ function setCmpTab(which) {
 }
 for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
   const el = document.getElementById(id);
-  const saved = localStorage.getItem("precio-luz-" + id);
+  const saved = localStorage.getItem("precio-luz-v2-" + id);
   if (saved) el.value = saved;
-  el.addEventListener("input", () => { localStorage.setItem("precio-luz-" + id, el.value); renderCompare(); });
+  el.addEventListener("input", () => { localStorage.setItem("precio-luz-v2-" + id, el.value); renderCompare(); });
 }
 
 document.getElementById("tab-today").addEventListener("click", () => setTab("today"));
@@ -556,9 +556,9 @@ function setCmpTab(which) {
 }
 for (const id of ["in-area", "in-temp", "in-u", "in-gasprice", "in-eff", "in-cop"]) {
   const el = document.getElementById(id);
-  const saved = localStorage.getItem("precio-luz-" + id);
+  const saved = localStorage.getItem("precio-luz-v2-" + id);
   if (saved) el.value = saved;
-  el.addEventListener("input", () => { localStorage.setItem("precio-luz-" + id, el.value); renderCompare(); });
+  el.addEventListener("input", () => { localStorage.setItem("precio-luz-v2-" + id, el.value); renderCompare(); });
 }
 
 document.getElementById("tab-today").classList.toggle("active", which === "today");
